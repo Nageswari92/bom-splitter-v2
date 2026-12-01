@@ -399,15 +399,15 @@ if st.button("Generate BOM Files & Tree Package", type="primary"):
                                 target_cell.font = tmpl["font"]
                                 target_cell.alignment = tmpl["alignment"]
 
-                        # 2. Update Total Row Formulas (Leadtime Days & Cost SUMs)
-                        ws.cell(row=formula_row, column=17).value = f"=MAX(Q9:Q{last_data_row})"
+                        # 2. Update Total Row Formulas (Cost SUMs only, no Q column formula below black line)
+                        ws.cell(row=formula_row, column=17).value = None
                         sum_cols = ["S", "T", "W", "X", "AA", "AB", "AE", "AF", "AI", "AJ", 
                                     "AM", "AN", "AQ", "AR", "AU", "AV", "AY", "AZ", "BC", "BD"]
                         for col_let in sum_cols:
                             ws[f"{col_let}{formula_row}"].value = f"=SUM({col_let}9:{col_let}{last_data_row})"
 
-                        # 3. Update Leadtime Weeks Formula
-                        ws.cell(row=weeks_row, column=17).value = f"=Q{formula_row}/7"
+                        # 3. Clear Leadtime Weeks Formula below black line
+                        ws.cell(row=weeks_row, column=17).value = None
 
                         excel_data = io.BytesIO()
                         wb.save(excel_data)
