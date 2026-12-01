@@ -5,7 +5,7 @@ import zipfile
 import pandas as pd
 import streamlit as st
 from openpyxl import load_workbook
-from openpyxl.styles import Alignment, Border, Font, PatternFill
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 
 # Streamlit Page Configuration
 st.set_page_config(page_title="BAVA TECH - BOM Splitter & Tree App", layout="wide", page_icon="⚙️")
@@ -30,7 +30,7 @@ with st.sidebar:
     st.write("2. Upload your Template File.")
     st.write("3. Click Generate to build tree & split BOM files in ZIP.")
     st.markdown("---")
-    st.caption("v2.8.0 | Integrated Engine")
+    st.caption("v2.8.3 | Integrated Engine")
 
 st.title("📊 Indented BOM Splitter & Formatter")
 st.write("Upload your BOM and Template files below to process and download the split Excel files along with the formatted BoM Tree inside a hierarchical ZIP package.")
@@ -198,7 +198,9 @@ if st.button("Generate BOM Files & Tree Package", type="primary"):
                     # =========================================================
                     no_fill = PatternFill(fill_type=None)
                     no_border = Border()
-                    black_fill = PatternFill(start_color="000000", end_color="000000", fill_type="solid")
+                    black_fill = PatternFill(fill_type="solid", start_color="010101", end_color="010101")
+                    thin_black = Side(border_style="thin", color="000000")
+                    black_border = Border(top=thin_black, bottom=thin_black, left=thin_black, right=thin_black)
 
                     for unique_key, data in assemblies.items():
                         child_rows = data["children"]
@@ -233,6 +235,9 @@ if st.button("Generate BOM Files & Tree Package", type="primary"):
                             ws = wb["VSE_BOM"]
                         else:
                             ws = wb.active
+
+                        # Ensure Quantity column width prevents #### display
+                        ws.column_dimensions["D"].width = 12
 
                         # --- SAVE TEMPLATE FORMULAS & STYLES FROM ROW 9 (Cols M to BE) BEFORE DELETING ---
                         row9_templates = {}
@@ -373,12 +378,16 @@ if st.button("Generate BOM Files & Tree Package", type="primary"):
                                 cell_ghost.fill = no_fill
                                 cell_ghost.border = no_border
 
-                        # --- APPLY FULL-WIDTH BLACK LINE TILL THE END OF THE SHEET ---
+                        # --- APPLY FULL-WIDTH BLACK LINE (ONEDRIVE & EXCEL ONLINE COMPATIBLE) ---
                         if row_num in ws.row_dimensions:
                             del ws.row_dimensions[row_num]
-                        ws.row_dimensions[row_num].fill = black_fill
-                        for col_idx in range(1, 250):
-                            ws.cell(row=row_num, column=col_idx).fill = black_fill
+
+                        max_col_to_fill = max(ws.max_column, 60)
+                        for col_idx in range(1, max_col_to_fill + 1):
+                            cell = ws.cell(row=row_num, column=col_idx)
+                            cell.value = None
+                            cell.fill = black_fill
+                            cell.border = black_border
 
                         # --- RESTORE ALL DATA ROW FORMULAS + FORMATS & UPDATE BOTTOM FORMULAS ---
                         last_data_row = row_num - 1  # Example: 86
